@@ -1,0 +1,6 @@
+.superpowers/
+.idea/
+/VERSION
+/dist/
+.DS_Store
+._*
