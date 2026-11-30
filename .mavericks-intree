@@ -1,0 +1,1 @@
+dist/  # build/package.sh and build/package-linux.sh write the pkg, archives and build-info here, and release.yml the notes and feed; gitignored
