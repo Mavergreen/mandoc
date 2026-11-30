@@ -112,6 +112,8 @@ jobs:
             zlib1g-dev file
       - uses: actions/checkout@v7
         with: { fetch-depth: 0, persist-credentials: false }
+      - name: Trust the checkout the container's root does not own
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
       - uses: Mavergreen/shipyard/.github/actions/install@v1
       - name: Build out of tree
         run: echo "MAVERICKS_BUILD_ROOT=$RUNNER_TEMP/mm-build" >> "$GITHUB_ENV"
