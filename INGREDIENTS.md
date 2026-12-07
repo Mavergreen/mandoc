@@ -43,6 +43,10 @@ No upstream release notes per version: mandoc keeps one `NEWS` file, newest rele
 
 - port
 
+## Trust
+
+- trust: none: manual formatter; no TLS
+
 ## Conformance deviations
 
 - arm64:usr/local/mavergreen/mandoc/bin/*: developers and CI on Apple Silicon run it to lint Mavericks products' manual pages
