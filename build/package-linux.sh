@@ -1,7 +1,8 @@
 #!/bin/sh
 # platform: host-agnostic -- runs where the linux slice was built, with GNU tar
 #   usage: package-linux.sh TREE VERSION DIST     wraps a build-slice.sh --arch linux tree into
-#          DIST/mandoc-VERSION-linux-x86_64.tar.gz, one top directory mandoc-VERSION/, entries sorted, owned by
+#          DIST/mandoc-VERSION-linux-x86_64.tar.gz, the tree under opt/mavergreen/mandoc/ as shipyard's
+#          install@v1 products: requires, entries sorted, owned by
 #          0:0 and stamped at source-date-epoch.sh's time, gzipped without a name or time; writes
 #          DIST/build-info-linux-x86_64.txt; prints the archive
 set -eu
@@ -15,10 +16,11 @@ case "$VER" in "$MANDOC_VERSION"-mavericks.[0-9]*) ;; *) echo "package-linux: ve
 head -c 4 "$T/bin/mandoc" | od -An -c | grep -q 'E   L   F' || { echo "package-linux: $T/bin/mandoc is not an ELF executable" >&2; exit 1; }
 epoch="${SOURCE_DATE_EPOCH:-$(MAVERICKS_ROOT="$REPO_ROOT" sh "$SHIPYARD_SCRIPTS/source-date-epoch.sh")}"
 mkdir -p "$DIST"; DIST="$(cd "$DIST" && pwd)"
-top="$SHORT-$VER"; out="$DIST/$top-linux-x86_64.tar.gz"
+out="$DIST/$SHORT-$VER-linux-x86_64.tar.gz"
 s="$WORK/linux-archive"; rm -rf "$s"; mkdir -p "$s"
-cp -pR "$T" "$s/$top"
-tar --sort=name --owner=0 --group=0 --numeric-owner --mtime="@$epoch" -C "$s" -cf "$s.tar" "$top"
+mkdir -p "$s/opt/mavergreen"
+cp -pR "$T" "$s/opt/mavergreen/$SHORT"
+tar --sort=name --owner=0 --group=0 --numeric-owner --mtime="@$epoch" -C "$s" -cf "$s.tar" opt
 gzip -9n < "$s.tar" > "$out.part"
 mv "$out.part" "$out"
 rm -rf "$s" "$s.tar"
