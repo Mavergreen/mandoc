@@ -3,7 +3,9 @@
 #   usage: lint-test.sh [ARCHIVE]     unpacks this host's mandoc archive (default: dist/'s linux-x86_64 one on
 #          Linux, its macos one on a Mac) and proves its mandoc runs from there: -T lint passes
 #          tests/fixtures/sample.1, reports tests/fixtures/flawed.1's unclosed list with exit 3, and its own
-#          mandoc(1) and mdoc(7) render. With no archive in dist/, exits 77.
+#          mandoc(1) and mdoc(7) render. A Linux archive is installed as install@v1's products: installs it,
+#          by shipyard's product-tar.py, which takes only a tree under opt/mavergreen/mandoc/. With no archive
+#          in dist/, exits 77.
 set -eu
 passed=
 work="$(mktemp -d "${TMPDIR:-/tmp}/mandoc-lint.XXXXXX")"
@@ -21,8 +23,17 @@ if [ -z "$a" ]; then
   for f in "$ROOT"/dist/$pat; do [ -f "$f" ] && a="$f"; done
   [ -n "$a" ] || { echo "lint-test: no dist/$pat; build it first; skipping"; passed=1; exit 77; }
 fi
-tar -xzf "$a" -C "$work"
-m="$(find "$work" -path '*/bin/mandoc' -type f | head -1)"
+case "$a" in
+  *-linux-x86_64.tar.gz)
+    pt="${SHIPYARD_SCRIPTS:-/usr/local/mavergreen/shipyard/share/cmake/MavericksShipyard/scripts}/product-tar.py"
+    [ -f "$pt" ] || fail "no $pt to install $a as the family does"
+    sum="$( (sha256sum "$a" 2>/dev/null || shasum -a 256 "$a") | cut -d' ' -f1)"
+    python3 "$pt" "$a" mandoc "$sum" "$work/mandoc" > "$work/pt.log" 2>&1 || { cat "$work/pt.log"; fail "product-tar.py refuses $a"; }
+    m="$work/mandoc/bin/mandoc"; [ -f "$m" ] || fail "$a installs no bin/mandoc" ;;
+  *)
+    tar -xzf "$a" -C "$work"
+    m="$(find "$work" -path '*/bin/mandoc' -type f | head -1)" ;;
+esac
 [ -n "$m" ] || fail "$a holds no bin/mandoc"
 man="$(dirname "$(dirname "$m")")/share/man"
 
