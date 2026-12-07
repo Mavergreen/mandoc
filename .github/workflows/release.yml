@@ -42,11 +42,14 @@ jobs:
         id: ver
         env:
           REPACKAGE: ${{ inputs.repackage }}
+          RECONCILE: ${{ inputs.reconcile }}
           LOCAL_RELEASE: ${{ inputs.repackage }}
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
-          mode="$(sh "$SHIPYARD_SCRIPTS/release-mode.sh")"
+          effective_local_release="$LOCAL_RELEASE"
+          [ "$RECONCILE" != true ] || effective_local_release=true
+          mode="$(LOCAL_RELEASE="$effective_local_release" sh "$SHIPYARD_SCRIPTS/release-mode.sh")"
           ver="$(sh "$SHIPYARD_SCRIPTS/release-version.sh" --product mandoc --mode "$mode")"
           pub=no
           if [ "$GITHUB_REF" = refs/heads/main ]; then
@@ -57,7 +60,13 @@ jobs:
                 digest="$(sh "$SHIPYARD_SCRIPTS/release-state.sh")"
                 answer="$(sh "$SHIPYARD_SCRIPTS/release-needed.sh" --digest "$digest" --version "$ver")"
                 echo "release-needed: $answer"
-                if [ "$answer" = PUBLISH ]; then pub=yes; fi
+                if [ "$answer" = PUBLISH ]; then
+                  pub=yes
+                  if [ "$mode" != local ]; then
+                    mode=local
+                    ver="$(sh "$SHIPYARD_SCRIPTS/release-version.sh" --product mandoc --mode "$mode")"
+                  fi
+                fi
               fi
             fi
           fi
@@ -80,12 +89,12 @@ jobs:
       - name: Check the release version
         id: tag
         env:
-          LOCAL_RELEASE: ${{ inputs.repackage }}
           PUBLISHING: ${{ needs.ver.outputs.publish }}
+          VERSION: ${{ needs.ver.outputs.version }}
+          MODE: ${{ needs.ver.outputs.mode }}
         run: |
           set -eu
-          mode="$(sh "$SHIPYARD_SCRIPTS/release-mode.sh")"
-          t="$(sh "$SHIPYARD_SCRIPTS/release-version.sh" --product mandoc --mode "$mode")"
+          mode="$MODE";t="$VERSION"
           sh "$SHIPYARD_SCRIPTS/check-release-version.sh" --product mandoc --version "$t" --sha "$GITHUB_SHA" --publishing "$PUBLISHING" --mode "$mode"
           echo "tag=$t" >> "$GITHUB_OUTPUT"
 
