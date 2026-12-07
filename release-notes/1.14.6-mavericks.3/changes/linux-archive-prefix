@@ -1,0 +1,1 @@
+The Linux archive now unpacks under opt/mavergreen/mandoc/, so Linux builds can install it at /usr/local/mavergreen/mandoc as the pkg does; the pkg and the macOS archive are unchanged.
