@@ -51,7 +51,32 @@ jobs:
           echo "::notice title=release decision::$(tr '\n' ' ' < "$RUNNER_TEMP/decision")"   # an annotation shows before the run ends
           cat "$RUNNER_TEMP/decision"
           get() { sed -n "s/^$1=//p" "$RUNNER_TEMP/decision"; }
-          ver="$(get version)"; PUBLISHING="$(get publish)"; mode="$(get mode)"
+          ver="$(get version)"; pub="$(get publish)"; mode="$(get mode)"
+          { echo "ver=$ver"; echo "publish=$pub"; echo "mode=$mode"; } >> "$GITHUB_OUTPUT"
+          echo "version=$ver publish=$pub mode=$mode"
+
+  # spec: shipyard conventions check 40c -- the derived tag is checked against the scheme, the notes and the commit
+  version-check:
+    needs: ver
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0, persist-credentials: false }
+      - uses: Mavergreen/shipyard/.github/actions/install@v1
+      - name: Check the release version
+        id: tag
+        env:
+          PUBLISHING: ${{ needs.ver.outputs.publish }}
+          VERSION: ${{ needs.ver.outputs.version }}
+          MODE: ${{ needs.ver.outputs.mode }}
+        run: |
+          set -eu
+          mode="$MODE";t="$VERSION"
           sh "$SHIPYARD_SCRIPTS/check-release-version.sh" --product mandoc --version "$t" --sha "$GITHUB_SHA" --publishing "$PUBLISHING" --mode "$mode"
           echo "tag=$t" >> "$GITHUB_OUTPUT"
 
